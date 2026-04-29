@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Process Monitor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            bg: '#0f172a',
+                            card: '#1e293b',
+                            border: '#334155'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-dark-bg text-slate-200 font-sans h-screen flex overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-dark-card border-r border-dark-border hidden md:flex flex-col">
+        <div class="h-16 flex items-center px-6 border-b border-dark-border">
+            <svg class="w-6 h-6 text-indigo-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path></svg>
+            <h1 class="text-xl font-bold tracking-wider text-white">SysMon</h1>
+        </div>
+        <nav class="flex-1 py-4 space-y-1">
+            <a href="#" class="flex items-center px-6 py-3 bg-indigo-500/10 text-indigo-400 border-r-4 border-indigo-500">
+                <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                Dashboard
+            </a>
+            <!-- Placeholders for future sections -->
+            <a href="#" class="flex items-center px-6 py-3 text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+                <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                Settings
+            </a>
+        </nav>
+        <div class="p-4 border-t border-dark-border text-xs text-slate-500">
+            Version 1.0.0
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden relative">
+        
+        <!-- Topbar -->
+        <header class="h-16 bg-dark-card border-b border-dark-border flex items-center justify-between px-6 shrink-0">
+            <div class="flex items-center space-x-4">
+                <h2 class="text-lg font-semibold text-white">System Dashboard</h2>
+            </div>
+            <div class="flex items-center space-x-6 text-sm">
+                <div class="flex items-center space-x-2">
+                    <label class="text-slate-400">Live Updates</label>
+                    <button id="toggle-updates" class="relative inline-flex h-6 w-11 items-center rounded-full bg-indigo-500 transition-colors focus:outline-none">
+                        <span class="translate-x-6 inline-block h-4 w-4 transform rounded-full bg-white transition-transform" id="toggle-knob"></span>
+                    </button>
+                </div>
+                <div class="text-slate-400">
+                    Updated: <span id="last-updated" class="text-slate-200 font-mono">--:--:--</span>
+                </div>
+                <div class="flex items-center space-x-2 bg-dark-bg px-3 py-1 rounded-full border border-dark-border">
+                    <span id="conn-indicator" class="w-2.5 h-2.5 rounded-full bg-yellow-500 animate-pulse"></span>
+                    <span id="conn-text" class="text-yellow-500 font-medium">Connecting...</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content Scrollable Area -->
+        <div class="flex-1 overflow-y-auto p-6 scrollbar-custom relative">
+            <!-- Loading Overlay -->
+            <div id="initial-loader" class="absolute inset-0 bg-dark-bg/80 backdrop-blur-sm z-10 flex flex-col items-center justify-center transition-opacity duration-500">
+                <div class="w-12 h-12 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
+                <p class="text-indigo-400 animate-pulse">Establishing Connection...</p>
+            </div>
+
+            <!-- Dashboard Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+                <!-- Overview Cards -->
+                <div class="md:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-dark-card rounded-xl p-5 border border-dark-border shadow-lg relative overflow-hidden group">
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="text-slate-400 font-medium">CPU Usage</h3>
+                            <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path></svg>
+                        </div>
+                        <div class="flex items-end space-x-2">
+                            <span id="cpu-text" class="text-3xl font-bold text-white">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-700 h-1.5 rounded-full mt-4 overflow-hidden">
+                            <div id="cpu-bar" class="bg-indigo-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-dark-card rounded-xl p-5 border border-dark-border shadow-lg relative overflow-hidden">
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="text-slate-400 font-medium">Memory Usage</h3>
+                            <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                        </div>
+                        <div class="flex items-end space-x-2">
+                            <span id="mem-text" class="text-3xl font-bold text-white">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-700 h-1.5 rounded-full mt-4 overflow-hidden">
+                            <div id="mem-bar" class="bg-indigo-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-dark-card rounded-xl p-5 border border-dark-border shadow-lg relative overflow-hidden">
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="text-slate-400 font-medium">Total Processes</h3>
+                            <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+                        </div>
+                        <div class="flex items-end space-x-2">
+                            <span id="proc-count-text" class="text-3xl font-bold text-white">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Top Processes Widget -->
+                <div class="bg-dark-card rounded-xl border border-dark-border shadow-lg flex flex-col overflow-hidden">
+                    <div class="px-5 py-3 border-b border-dark-border bg-slate-800/50">
+                        <h3 class="text-sm font-semibold text-white">Top CPU Consumers</h3>
+                    </div>
+                    <div class="p-2 flex-1 overflow-y-auto scrollbar-custom" id="top-procs-container">
+                        <div class="text-slate-500 text-center py-4 text-sm">Waiting for data...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <div class="bg-dark-card rounded-xl p-5 border border-dark-border shadow-lg h-72">
+                    <canvas id="cpuChart"></canvas>
+                </div>
+                <div class="bg-dark-card rounded-xl p-5 border border-dark-border shadow-lg h-72">
+                    <canvas id="memChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Process Table -->
+            <div class="bg-dark-card rounded-xl border border-dark-border shadow-lg flex flex-col h-[500px]">
+                <div class="px-6 py-4 border-b border-dark-border flex flex-col sm:flex-row justify-between items-center gap-4 bg-slate-800/30">
+                    <h3 class="text-lg font-semibold text-white">Running Processes</h3>
+                    <div class="relative w-full sm:w-64">
+                        <input type="text" id="search-input" placeholder="Search by name or PID..." class="w-full bg-dark-bg border border-dark-border text-white text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block pl-10 p-2.5 placeholder-slate-500 transition-colors">
+                        <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex-1 overflow-auto scrollbar-custom relative">
+                    <table class="w-full text-sm text-left text-slate-300">
+                        <thead class="text-xs text-slate-400 uppercase bg-dark-card sticky top-0 z-10 shadow-sm">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 font-medium tracking-wider cursor-pointer hover:text-white" data-sort="pid">PID <span class="sort-icon ml-1 opacity-0 inline-block">↑</span></th>
+                                <th scope="col" class="px-6 py-3 font-medium tracking-wider cursor-pointer hover:text-white" data-sort="name">Name <span class="sort-icon ml-1 opacity-0 inline-block">↑</span></th>
+                                <th scope="col" class="px-6 py-3 font-medium tracking-wider cursor-pointer hover:text-white text-right" data-sort="cpu">CPU % <span class="sort-icon ml-1 inline-block">↓</span></th>
+                                <th scope="col" class="px-6 py-3 font-medium tracking-wider cursor-pointer hover:text-white text-right" data-sort="mem">Memory % <span class="sort-icon ml-1 opacity-0 inline-block">↑</span></th>
+                                <th scope="col" class="px-6 py-3 font-medium tracking-wider cursor-pointer hover:text-white text-center" data-sort="status">Status <span class="sort-icon ml-1 opacity-0 inline-block">↑</span></th>
+                                <th scope="col" class="px-6 py-3 font-medium tracking-wider text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="process-table-body" class="divide-y divide-dark-border">
+                            <!-- Rows will be dynamically inserted here -->
+                        </tbody>
+                    </table>
+                    <!-- Empty State -->
+                    <div id="table-empty-state" class="hidden absolute inset-0 flex items-center justify-center flex-col text-slate-500">
+                        <svg class="w-12 h-12 mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg>
+                        <p>No processes found</p>
+                    </div>
+                </div>
+            </div>
+            
+            <p class="text-center text-xs text-slate-500 mt-6">Metrics reflect backend OS environment. Process killing is restricted.</p>
+        </div>
+    </main>
+
+    <!-- Modals and Toasts -->
+
+    <!-- Kill Confirmation Modal -->
+    <div id="kill-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50">
+        <div class="bg-dark-card border border-dark-border rounded-xl shadow-2xl p-6 max-w-md w-full mx-4 transform transition-all scale-95 opacity-0 duration-200" id="kill-modal-content">
+            <div class="flex items-center justify-center w-12 h-12 rounded-full bg-red-500/20 text-red-500 mb-4 mx-auto">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            </div>
+            <h3 class="text-xl font-bold text-white text-center mb-2">Terminate Process?</h3>
+            <p class="text-slate-400 text-center text-sm mb-6">Are you sure you want to kill <span id="kill-proc-name" class="font-bold text-white"></span> (PID: <span id="kill-proc-pid" class="font-mono text-indigo-400"></span>)? This action cannot be undone.</p>
+            <div class="flex space-x-3">
+                <button id="cancel-kill-btn" class="flex-1 px-4 py-2 bg-transparent border border-slate-600 text-white rounded-lg hover:bg-slate-700 transition-colors">Cancel</button>
+                <button id="confirm-kill-btn" class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors shadow-lg shadow-red-600/20 flex justify-center items-center">
+                    <span id="kill-btn-text">Terminate</span>
+                    <div id="kill-btn-spinner" class="hidden w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin ml-2"></div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Process Details Modal -->
+    <div id="details-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50">
+        <div class="bg-dark-card border border-dark-border rounded-xl shadow-2xl p-6 max-w-lg w-full mx-4 transform transition-all scale-95 opacity-0 duration-200" id="details-modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-white flex items-center">
+                    <svg class="w-5 h-5 mr-2 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Process Details
+                </h3>
+                <button id="close-details-btn" class="text-slate-400 hover:text-white transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="space-y-4 text-sm" id="details-content">
+                <!-- Content injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

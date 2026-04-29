@@ -1,0 +1,68 @@
+/* Custom Scrollbar Styles */
+.scrollbar-custom::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.scrollbar-custom::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.scrollbar-custom::-webkit-scrollbar-thumb {
+    background: #334155; /* slate-700 */
+    border-radius: 10px;
+}
+
+.scrollbar-custom::-webkit-scrollbar-thumb:hover {
+    background: #475569; /* slate-600 */
+}
+
+/* Fix chart container size */
+canvas {
+    max-width: 100%;
+}
+
+/* Toast animations */
+@keyframes slideInRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes fadeOut {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+.toast-enter {
+    animation: slideInRight 0.3s ease-out forwards;
+}
+
+.toast-exit {
+    animation: fadeOut 0.3s ease-out forwards;
+}
+
+/* Highlight row animation for high usage */
+.high-usage-row {
+    background-color: rgba(239, 68, 68, 0.1); /* Red-500 with 10% opacity */
+}
+.warning-usage-row {
+    background-color: rgba(249, 115, 22, 0.1); /* Orange-500 with 10% opacity */
+}
+
+/* Hover effects for table rows */
+tbody tr {
+    transition: background-color 0.15s ease;
+}
+tbody tr:hover {
+    background-color: rgba(51, 65, 85, 0.5); /* slate-700 */
+}
